@@ -9,5 +9,11 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "better-sqlite3": "^11.0.0",
+    "ua-parser-js": "^1.0.38",
+    "ip": "^2.0.1"
   }
 }
