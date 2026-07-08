@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>九夌报价 · 客户后台</title>
+<style>
+  :root { --navy: #0f1923; --gold: #c8a45c; --green: #1b7a3d; --red: #b5343a; --bg: #f6f6f6; --radius: 8px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Noto Sans SC", Arial, sans-serif; background: var(--bg); color: #1a1a1a; font-size: 14px; }
+  .header { background: var(--navy); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { font-size: 18px; letter-spacing: 1px; }
+  .header h1 span { color: var(--gold); }
+  .header a { color: rgba(255,255,255,.7); text-decoration: none; font-size: 13px; }
+  .header a:hover { color: var(--gold); }
+  .stats-bar { display: flex; gap: 16px; padding: 16px 24px; flex-wrap: wrap; }
+  .stat-card { background: #fff; border-radius: var(--radius); padding: 16px 20px; flex: 1; min-width: 140px; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+  .stat-card .num { font-size: 28px; font-weight: 800; color: var(--navy); }
+  .stat-card .label { font-size: 12px; color: #888; margin-top: 2px; }
+  .stat-card .num.gold { color: var(--gold); }
+  .stat-card .num.green { color: var(--green); }
+  .main { padding: 0 24px 40px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+  .toolbar input { padding: 8px 12px; border: 1px solid #ddd; border-radius: var(--radius); font-size: 13px; width: 220px; }
+  .toolbar input:focus { outline: none; border-color: var(--gold); }
+  .table-wrap { background: #fff; border-radius: var(--radius); overflow-x: auto; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #fafafa; text-align: left; padding: 10px 12px; font-weight: 600; color: #555; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid #eee; white-space: nowrap; cursor: pointer; user-select: none; }
+  th:hover { color: var(--navy); }
+  td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  tr:hover td { background: #fafaf5; }
+  .phone-cell { font-weight: 600; color: var(--navy); font-family: monospace; }
+  .phone-empty { color: #ccc; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .tag-phone { background: #eaf5ee; color: var(--green); }
+  .tag-no-phone { background: #f5f5f5; color: #bbb; }
+  .tag-return { background: #fef3e2; color: #b8860b; }
+  .badge { display: inline-block; background: var(--gold); color: var(--navy); padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 700; }
+  .geo { font-size: 12px; color: #666; }
+  .products-cell { max-width: 240px; font-size: 12px; color: #555; line-height: 1.5; }
+  .no-data { text-align: center; padding: 60px 20px; color: #bbb; font-size: 14px; }
+  .refresh-btn { background: var(--navy); color: #fff; border: none; padding: 8px 16px; border-radius: var(--radius); font-size: 13px; cursor: pointer; }
+  .refresh-btn:hover { background: #1a2a3a; }
+  .time { font-size: 11px; color: #999; }
+  .sort-indicator { opacity: .4; }
+  th.active .sort-indicator { opacity: 1; }
+  .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  @media(max-width: 768px) {
+    .stats-bar { padding: 12px; gap: 8px; }
+    .stat-card { min-width: calc(50% - 8px); padding: 12px; }
+    .main { padding: 0 12px 24px; }
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .toolbar input { width: 100%; }
+    td, th { padding: 8px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>九夌<span>报价</span> · 客户后台</h1>
+  <div>
+    <a href="#" onclick="location.reload();return false">🔄 刷新</a>
+    <span style="color:rgba(255,255,255,.3);margin:0 8px">|</span>
+    <a href="../九夌产品报价2026.html" target="_blank">📄 报价页</a>
+  </div>
+</div>
+
+<div class="stats-bar" id="statsBar"></div>
+
+<div class="main">
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="🔍 搜索手机号 / IP / 城市…" oninput="renderTable()">
+    <button class="refresh-btn" onclick="loadData()">🔄 刷新数据</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('id')"># <span class="sort-indicator">↓</span></th>
+          <th onclick="sortBy('phone')">手机号 <span class="sort-indicator">↓</span></th>
+          <th onclick="sortBy('geo')">位置/IP <span class="sort-indicator">↓</span></th>
+          <th onclick="sortBy('visit_count')">访问 <span class="sort-indicator">↓</span></th>
+          <th onclick="sortBy('products')">浏览产品</th>
+          <th onclick="sortBy('shares')">转发 <span class="sort-indicator">↓</span></th>
+          <th onclick="sortBy('time')">时间 <span class="sort-indicator">↓</span></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="empty-state" id="emptyState" style="display:none">
+      <div class="icon">📭</div>
+      <div>暂无客户数据</div>
+      <div style="font-size:12px;margin-top:4px">客户访问报价页后将在此显示</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let leads = [];
+let sortKey = 'last_visit_at';
+let sortDesc = true;
+
+function loadData() {
+  fetch('/api/leads')
+    .then(r => r.json())
+    .then(d => {
+      leads = d.leads || [];
+      renderStats(d.stats);
+      renderTable();
+    })
+    .catch(() => {
+      document.getElementById('tableBody').innerHTML = '<tr><td colspan="7" class="no-data">⚠ 加载失败，请确认服务器已启动</td></tr>';
+    });
+}
+
+function sortBy(key) {
+  if (sortKey === key) { sortDesc = !sortDesc; }
+  else { sortKey = key; sortDesc = true; }
+  renderTable();
+}
+
+function getSortValue(lead, key) {
+  switch(key) {
+    case 'id': return lead.id;
+    case 'phone': return lead.phone || '';
+    case 'geo': return (lead.city || '') + (lead.region || '') + lead.ip;
+    case 'visit_count': return lead.visit_count;
+    case 'products': return (lead.products_viewed || '').length;
+    case 'shares': return lead.total_shares || 0;
+    case 'time': return lead.last_visit_at || '';
+    default: return '';
+  }
+}
+
+function timeAgo(t) {
+  if (!t) return '';
+  const s = Math.floor((Date.now() - new Date(t + 'Z').getTime()) / 1000);
+  if (s < 60) return '刚刚';
+  if (s < 3600) return Math.floor(s/60) + '分钟前';
+  if (s < 86400) return Math.floor(s/3600) + '小时前';
+  if (s < 2592000) return Math.floor(s/86400) + '天前';
+  return t.split(' ')[0];
+}
+
+function renderStats(stats) {
+  if (!stats) return;
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-card"><div class="num">${stats.total_visitors}</div><div class="label">总访客</div></div>
+    <div class="stat-card"><div class="num gold">${stats.phone_submitted}</div><div class="label">已提交手机号</div></div>
+    <div class="stat-card"><div class="num green">${stats.returning_visitors}</div><div class="label">回访客户</div></div>
+    <div class="stat-card"><div class="num">${stats.total_clicks}</div><div class="label">产品点击</div></div>
+    <div class="stat-card"><div class="num">${stats.total_shares}</div><div class="label">转发次数</div></div>
+  `;
+}
+
+function renderTable() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  let filtered = leads.filter(l => {
+    if (!q) return true;
+    return (l.phone && l.phone.includes(q)) ||
+           (l.ip && l.ip.includes(q)) ||
+           (l.city && l.city.includes(q)) ||
+           (l.country && l.country.toLowerCase().includes(q));
+  });
+
+  filtered.sort((a, b) => {
+    const va = getSortValue(a, sortKey);
+    const vb = getSortValue(b, sortKey);
+    if (typeof va === 'number' && typeof vb === 'number') return sortDesc ? vb - va : va - vb;
+    return sortDesc ? String(vb).localeCompare(String(va)) : String(va).localeCompare(String(vb));
+  });
+
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+
+  if (filtered.length === 0 && leads.length > 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:#999">没有匹配的客户</td></tr>';
+    empty.style.display = 'none';
+    return;
+  }
+
+  if (leads.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+
+  tbody.innerHTML = filtered.map(l => {
+    const phoneHtml = l.phone
+      ? `<span class="phone-cell">${l.phone}</span> <span class="tag tag-phone">📱</span>`
+      : `<span class="phone-empty">—</span> <span class="tag tag-no-phone">未留</span>`;
+    const geoHtml = (l.city || l.region)
+      ? `<div class="geo">📍 ${[l.city, l.region].filter(Boolean).join(', ')}</div><div class="geo" style="font-size:11px;color:#999">🌐 ${l.ip || '—'}</div>`
+      : `<div class="geo" style="color:#999">🌐 ${l.ip || '—'}</div>`;
+    const visitsHtml = `${l.visit_count}次${l.visit_count > 1 ? ' <span class="tag tag-return">🔄 回访</span>' : ''}`;
+    const productsHtml = l.products_viewed
+      ? `<div class="products-cell">${l.products_viewed.split(' | ').slice(0, 5).join('<br>')}${l.products_viewed.split(' | ').length > 5 ? '<br>…' : ''}</div>`
+      : `<span style="color:#ccc">—</span>`;
+    const sharesHtml = l.total_shares || 0;
+    const timeHtml = `<div>${timeAgo(l.last_visit_at)}</div><div class="time">${l.last_visit_at ? l.last_visit_at.split(' ')[0] : '—'}</div>`;
+    return `<tr>
+      <td>${l.id}</td>
+      <td>${phoneHtml}</td>
+      <td>${geoHtml}</td>
+      <td>${visitsHtml}</td>
+      <td>${productsHtml}</td>
+      <td style="text-align:center">${sharesHtml > 0 ? '<span class="badge">' + sharesHtml + '</span>' : '—'}</td>
+      <td>${timeHtml}</td>
+    </tr>`;
+  }).join('');
+}
+
+// Auto refresh every 30s
+loadData();
+setInterval(loadData, 30000);
+</script>
+</body>
+</html>

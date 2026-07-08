@@ -1,0 +1,13 @@
+{
+  "name": "jiuling-quote-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "九夌电器报价系统 · 含客户跟踪后台",
+  "scripts": {
+    "start": "node server/server.js",
+    "build": "echo 'Static site - no build needed'"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
